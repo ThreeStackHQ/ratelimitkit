@@ -8,10 +8,11 @@ export default async function DashboardPage() {
 
   const membership = await db.query.workspaceMembers.findFirst({
     where: eq(workspaceMembers.userId, session.user.id),
-    with: { workspace: true },
   })
 
-  const workspace = membership?.workspace
+  const workspace = membership
+    ? await db.query.workspaces.findFirst({ where: eq(workspaces.id, membership.workspaceId) })
+    : null
   if (!workspace) return <div className="p-8 text-slate-400">No workspace found.</div>
 
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000)

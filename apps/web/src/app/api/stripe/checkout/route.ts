@@ -4,7 +4,7 @@ import { auth } from '@/lib/auth'
 import { db, workspaces, workspaceMembers } from '@ratelimitkit/db'
 import { eq } from 'drizzle-orm'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-04-10' })
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
 
 export async function POST(req: NextRequest) {
   const session = await auth()

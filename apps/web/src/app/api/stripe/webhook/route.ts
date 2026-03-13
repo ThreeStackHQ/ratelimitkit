@@ -3,7 +3,7 @@ import Stripe from 'stripe'
 import { db, workspaces } from '@ratelimitkit/db'
 import { eq } from 'drizzle-orm'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-04-10' })
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, { apiVersion: '2024-06-20' })
 
 const PLAN_CHECKS: Record<string, { plan: 'free' | 'pro' | 'business'; checksLimit: number }> = {
   [process.env.STRIPE_PRICE_PRO ?? '']: { plan: 'pro', checksLimit: 5_000_000 },

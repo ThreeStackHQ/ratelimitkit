@@ -1,0 +1,41 @@
+{
+  "name": "@ratelimitkit/web",
+  "version": "0.0.1",
+  "private": true,
+  "scripts": {
+    "build": "next build",
+    "dev": "next dev",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "db:push": "cd ../../packages/db && pnpm db:push",
+    "db:generate": "cd ../../packages/db && pnpm db:generate"
+  },
+  "dependencies": {
+    "next": "14.2.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "next-auth": "^5.0.0-beta.19",
+    "@auth/drizzle-adapter": "^1.2.2",
+    "drizzle-orm": "^0.30.10",
+    "@neondatabase/serverless": "^0.9.3",
+    "stripe": "^16.2.0",
+    "resend": "^3.2.0",
+    "@upstash/redis": "^1.31.3",
+    "crypto": "^1.0.1",
+    "nanoid": "^5.0.7",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^2.3.0",
+    "lucide-react": "^0.379.0",
+    "@ratelimitkit/db": "workspace:*",
+    "@ratelimitkit/types": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.13.0",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.4",
+    "typescript": "^5.4.5"
+  }
+}

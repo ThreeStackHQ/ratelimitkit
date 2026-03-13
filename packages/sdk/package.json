@@ -1,0 +1,25 @@
+{
+  "name": "@ratelimitkit/sdk",
+  "version": "0.1.0",
+  "description": "Drop-in rate limiting SDK for any Node.js API",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "typescript": "^5.4.5",
+    "@ratelimitkit/types": "workspace:*"
+  },
+  "keywords": ["rate-limit", "rate-limiting", "api", "middleware"],
+  "license": "MIT"
+}

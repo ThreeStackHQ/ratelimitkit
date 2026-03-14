@@ -9,14 +9,12 @@ module.exports = {
     '^@ratelimitkit/types$': '<rootDir>/../../packages/types/src/index.ts',
   },
   transform: {
-    '^.+\\.tsx?$': ['ts-jest', { tsconfig: { jsx: 'react-jsx' } }],
-  },
-  globals: {
-    'ts-jest': {
+    '^.+\\.tsx?$': ['ts-jest', {
       tsconfig: {
+        jsx: 'react-jsx',
         strict: false,
         esModuleInterop: true,
       },
-    },
+    }],
   },
 }

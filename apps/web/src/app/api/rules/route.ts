@@ -2,8 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db, rateLimitRules, workspaceMembers } from '@ratelimitkit/db'
 import { eq } from 'drizzle-orm'
+import { z } from 'zod'
 
 export const runtime = 'nodejs'
+
+const createRuleSchema = z.object({
+  name: z.string().min(1).max(255),
+  identifier: z.enum(['ip', 'user_id', 'api_key', 'global']).optional().default('api_key'),
+  limit: z.number().int().min(1).max(1_000_000),
+  windowMs: z.number().int().min(1000).max(86_400_000),
+  strategy: z.enum(['sliding_window', 'fixed_window', 'token_bucket']).optional().default('sliding_window'),
+  burstLimit: z.number().int().min(1).optional(),
+})
 
 // GET /api/rules — list all rules for workspace
 export async function GET() {
@@ -40,41 +50,32 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No workspace' }, { status: 400 })
   }
 
-  let body: {
-    name: string
-    identifier?: string
-    limit: number
-    windowMs: number
-    strategy?: 'sliding_window' | 'fixed_window' | 'token_bucket'
-    burstLimit?: number
-  }
+  let rawBody: unknown
   try {
-    body = await req.json()
-    if (!body.name || !body.limit || !body.windowMs) {
-      return NextResponse.json(
-        { error: 'Required: name, limit, windowMs' },
-        { status: 400 }
-      )
-    }
-    if (body.limit <= 0 || body.windowMs <= 0) {
-      return NextResponse.json(
-        { error: 'limit and windowMs must be > 0' },
-        { status: 400 }
-      )
-    }
+    rawBody = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
+
+  const parsed = createRuleSchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Validation error', details: parsed.error.flatten().fieldErrors },
+      { status: 400 }
+    )
+  }
+
+  const body = parsed.data
 
   const [rule] = await db
     .insert(rateLimitRules)
     .values({
       workspaceId: membership.workspaceId,
       name: body.name,
-      identifier: (body.identifier as 'ip' | 'user_id' | 'api_key' | 'global') ?? 'api_key',
+      identifier: body.identifier,
       limit: body.limit,
       windowMs: body.windowMs,
-      strategy: body.strategy ?? 'sliding_window',
+      strategy: body.strategy,
       burstLimit: body.burstLimit,
       isActive: true,
     })

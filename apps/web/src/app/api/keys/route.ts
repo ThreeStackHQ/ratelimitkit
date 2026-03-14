@@ -3,8 +3,13 @@ import { auth } from '@/lib/auth'
 import { db, apiKeys, workspaceMembers } from '@ratelimitkit/db'
 import { eq, and } from 'drizzle-orm'
 import { createHash, randomBytes } from 'crypto'
+import { z } from 'zod'
 
 export const runtime = 'nodejs'
+
+const createKeySchema = z.object({
+  name: z.string().min(1).max(100),
+})
 
 function generateApiKey(): string {
   const raw = randomBytes(32).toString('hex')
@@ -54,19 +59,22 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'No workspace' }, { status: 400 })
   }
 
-  let name: string
+  let rawBody: unknown
   try {
-    const body = await req.json()
-    name = body.name
-    if (!name || typeof name !== 'string') {
-      return NextResponse.json({ error: 'Missing field: name' }, { status: 400 })
-    }
-    if (name.length > 100) {
-      return NextResponse.json({ error: 'Name too long (max 100)' }, { status: 400 })
-    }
+    rawBody = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
   }
+
+  const parsed = createKeySchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Validation error', details: parsed.error.flatten().fieldErrors },
+      { status: 400 }
+    )
+  }
+
+  const { name } = parsed.data
 
   // Generate the key — only shown once
   const rawKey = generateApiKey()

@@ -2,8 +2,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db, rateLimitRules, workspaceMembers } from '@ratelimitkit/db'
 import { eq, and } from 'drizzle-orm'
+import { z } from 'zod'
 
 export const runtime = 'nodejs'
+
+const patchRuleSchema = z.object({
+  name: z.string().min(1).max(255).optional(),
+  limit: z.number().int().min(1).max(1_000_000).optional(),
+  windowMs: z.number().int().min(1000).max(86_400_000).optional(),
+  strategy: z.enum(['sliding_window', 'fixed_window', 'token_bucket']).optional(),
+  isActive: z.boolean().optional(),
+  burstLimit: z.number().int().min(1).optional(),
+})
 
 // PATCH /api/rules/[id] — update a rule
 export async function PATCH(
@@ -32,7 +42,22 @@ export async function PATCH(
     return NextResponse.json({ error: 'Rule not found' }, { status: 404 })
   }
 
-  const body = await req.json()
+  let rawBody: unknown
+  try {
+    rawBody = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  }
+
+  const parsed = patchRuleSchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Validation error', details: parsed.error.flatten().fieldErrors },
+      { status: 400 }
+    )
+  }
+
+  const body = parsed.data
   const [updated] = await db
     .update(rateLimitRules)
     .set({

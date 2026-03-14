@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@/lib/auth'
 import { db, apiKeys, workspaceMembers } from '@ratelimitkit/db'
 import { eq, and } from 'drizzle-orm'
+import { z } from 'zod'
 
 export const runtime = 'nodejs'
+
+const renameKeySchema = z.object({
+  name: z.string().min(1).max(100),
+})
 
 // PATCH /api/keys/[id] — rename a key
 export async function PATCH(
@@ -32,7 +37,22 @@ export async function PATCH(
     return NextResponse.json({ error: 'Key not found' }, { status: 404 })
   }
 
-  const { name } = await req.json()
+  let rawBody: unknown
+  try {
+    rawBody = await req.json()
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 })
+  }
+
+  const parsed = renameKeySchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Validation error', details: parsed.error.flatten().fieldErrors },
+      { status: 400 }
+    )
+  }
+
+  const { name } = parsed.data
   const [updated] = await db
     .update(apiKeys)
     .set({ name })

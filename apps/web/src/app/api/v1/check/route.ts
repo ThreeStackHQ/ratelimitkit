@@ -3,8 +3,15 @@ import { db, apiKeys, rateLimitRules, rateLimitChecks, violations, workspaces } 
 import { eq, and, sql } from 'drizzle-orm'
 import { createHash } from 'crypto'
 import { slidingWindowCheck, fixedWindowCheck, tokenBucketCheck } from '@/lib/rate-limiter'
+import { z } from 'zod'
 
 export const runtime = 'nodejs'
+
+const checkBodySchema = z.object({
+  rule: z.string().min(1).max(255),
+  identifier: z.string().min(1).max(512),
+  cost: z.number().int().min(1).max(10_000).optional().default(1),
+})
 
 export async function POST(req: NextRequest) {
   // 1. Authenticate via X-API-Key header
@@ -30,25 +37,23 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid or revoked API key' }, { status: 401 })
   }
 
-  // 2. Parse body
-  let body: { rule: string; identifier: string; cost?: number }
+  // 2. Parse & validate body with Zod
+  let rawBody: unknown
   try {
-    body = await req.json()
+    rawBody = await req.json()
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 })
   }
 
-  const { rule: ruleName, identifier, cost = 1 } = body
+  const parsed = checkBodySchema.safeParse(rawBody)
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: 'Validation error', details: parsed.error.flatten().fieldErrors },
+      { status: 400 }
+    )
+  }
 
-  if (!ruleName || typeof ruleName !== 'string') {
-    return NextResponse.json({ error: 'Missing required field: rule' }, { status: 400 })
-  }
-  if (!identifier || typeof identifier !== 'string') {
-    return NextResponse.json({ error: 'Missing required field: identifier' }, { status: 400 })
-  }
-  if (identifier.length > 512) {
-    return NextResponse.json({ error: 'identifier too long (max 512 chars)' }, { status: 400 })
-  }
+  const { rule: ruleName, identifier, cost } = parsed.data
 
   const workspaceId = keyRecord.workspaceId
 
